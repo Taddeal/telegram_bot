@@ -1,0 +1,51 @@
+# Render Blueprint for Telegram Lottery Bot Prototype (Non-Monetary)
+# Review environment variables in Render Dashboard before deploying.
+
+databases:
+  - name: lottery-bot-db
+    plan: free
+    databaseName: lottery_bot
+    user: lottery_user
+
+services:
+  # Option A: Web service running FastAPI + Telegram Webhook (recommended for Render Web Services)
+  # If you prefer Telegram polling instead of webhooks, set BOT_MODE=disabled here
+  # and enable a Background Worker running: python -m app.main --bot-only
+  - type: web
+    name: lottery-bot-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: REAL_MONEY_ENABLED
+        value: "false"
+      - key: BOT_MODE
+        value: webhook
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lottery-bot-db
+          property: connectionString
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_URL
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: SMS_DEBUG_WEBHOOK_SECRET
+        generateValue: true
+      - key: TELEGRAM_ANNOUNCEMENT_CHANNEL_ID
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: DEFAULT_LOTTERY_CAPACITY
+        value: "25"
+      - key: DEFAULT_MAX_TICKETS_PER_USER
+        value: "1"
+      - key: SEED_DEMO_LOTTERY
+        value: "true"
